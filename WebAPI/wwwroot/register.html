@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Trgovina - Registracija</title>
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+    <main class="auth-page">
+        <section class="panel auth-card">
+            <div class="panel-body">
+                <a class="brand" href="login.html">
+                    <span class="brand-mark">ET</span>
+                    <span>E-Trgovina</span>
+                </a>
+
+                <h1>Registracija</h1>
+                <p class="muted">Kreirajte korisnički račun za pristup trgovini.</p>
+
+                <form id="registerForm" class="auth-actions">
+                    <div class="form-grid">
+                        <div>
+                            <label for="imeInput">Ime</label>
+                            <input type="text" id="imeInput" autocomplete="given-name" required>
+                        </div>
+                        <div>
+                            <label for="prezimeInput">Prezime</label>
+                            <input type="text" id="prezimeInput" autocomplete="family-name" required>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="emailInput">Email</label>
+                        <input type="email" id="emailInput" autocomplete="email" required>
+                    </div>
+
+                    <div>
+                        <label for="passwordInput">Lozinka</label>
+                        <input type="password" id="passwordInput" autocomplete="new-password" minlength="6" required>
+                    </div>
+
+                    <button class="button success" type="submit">Stvori račun</button>
+                    <a class="button secondary" href="login.html">Povratak na prijavu</a>
+                </form>
+
+                <div id="poruka" class="message" role="status"></div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const message = document.getElementById('poruka');
+
+        function setMessage(text, type) {
+            message.textContent = text;
+            message.className = `message ${type || ''}`.trim();
+        }
+
+        document.getElementById('registerForm').addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            const regData = {
+                Ime: document.getElementById('imeInput').value.trim(),
+                Prezime: document.getElementById('prezimeInput').value.trim(),
+                Email: document.getElementById('emailInput').value.trim(),
+                Password: document.getElementById('passwordInput').value
+            };
+
+            setMessage('Slanje podataka...');
+
+            try {
+                const response = await fetch('/api/Korisnici/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(regData)
+                });
+
+                if (!response.ok) {
+                    const text = await response.text();
+                    throw new Error(text || 'Greška pri registraciji.');
+                }
+
+                setMessage('Registracija uspješna. Preusmjeravanje...', 'success');
+                window.setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 900);
+            } catch (error) {
+                setMessage(error.message, 'error');
+            }
+        });
+    </script>
+</body>
+</html>

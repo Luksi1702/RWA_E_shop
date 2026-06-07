@@ -1,0 +1,69 @@
+@model IEnumerable<ETrgovina.DAL.Models.Proizvod>
+
+@{
+    ViewData["Title"] = "Popis proizvoda";
+    var proizvodi = Model?.ToList() ?? new List<ETrgovina.DAL.Models.Proizvod>();
+}
+
+<div class="page-header">
+    <div>
+        <h1>Popis proizvoda</h1>
+        <p>Administracija ponude, cijena i kategorija.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">Dodaj proizvod</a>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Zatvori"></button>
+    </div>
+}
+
+@if (!proizvodi.Any())
+{
+    <div class="empty-state">
+        <h2>Nema proizvoda</h2>
+        <p>Dodajte prvi proizvod kako bi se prikazao u trgovini.</p>
+        <a asp-action="Create" class="btn btn-primary">Dodaj proizvod</a>
+    </div>
+}
+else
+{
+    <div class="surface-panel table-panel">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Naziv</th>
+                        <th>Cijena</th>
+                        <th>Kategorija</th>
+                        <th>Akcije</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in proizvodi)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@item.Naziv</td>
+                            <td>@item.Cijena.ToString("N2") €</td>
+                            <td>@(item.Kategorija?.Naziv ?? "Bez kategorije")</td>
+                            <td>
+                                <div class="actions-cell">
+                                    <a asp-action="Edit" asp-route-id="@item.ProizvodId" class="btn btn-sm btn-outline-primary">Uredi</a>
+
+                                    <form asp-action="Delete" asp-route-id="@item.ProizvodId" method="post"
+                                          onsubmit="return confirm('Jeste li sigurni da želite obrisati ovaj proizvod?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Obriši</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

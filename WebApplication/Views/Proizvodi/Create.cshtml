@@ -1,0 +1,70 @@
+@model WebApplication.ViewModels.ProizvodVM
+
+@{
+    ViewData["Title"] = "Dodaj proizvod";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Dodaj proizvod</h1>
+        <p>Unesite osnovne podatke i dostupnost po državama.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Natrag na popis</a>
+</div>
+
+<div class="surface-panel form-panel">
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="mb-3">
+            <label asp-for="Naziv" class="form-label"></label>
+            <input asp-for="Naziv" class="form-control" />
+            <span asp-validation-for="Naziv" class="text-danger"></span>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="Cijena" class="form-label"></label>
+                <input asp-for="Cijena" class="form-control" type="number" step="0.01" />
+                <span asp-validation-for="Cijena" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="KategorijaId" class="form-label"></label>
+                <select asp-for="KategorijaId" asp-items="ViewBag.KategorijaSelect" class="form-select">
+                    <option value="">Odaberite kategoriju</option>
+                </select>
+                <span asp-validation-for="KategorijaId" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Opis" class="form-label"></label>
+            <textarea asp-for="Opis" class="form-control" rows="4"></textarea>
+            <span asp-validation-for="Opis" class="text-danger"></span>
+        </div>
+
+        <div class="mb-4">
+            <label asp-for="OdabraneDrzaveIds" class="form-label">Dostupno u državama</label>
+            <select asp-for="OdabraneDrzaveIds"
+                    asp-items="ViewBag.DrzaveLista"
+                    class="form-select"
+                    multiple="multiple"
+                    size="6">
+            </select>
+            <span asp-validation-for="OdabraneDrzaveIds" class="text-danger"></span>
+            <div class="form-text">Držite Ctrl za odabir više država.</div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-success">Spremi proizvod</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Odustani</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

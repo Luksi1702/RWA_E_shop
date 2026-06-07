@@ -1,0 +1,75 @@
+@model List<WebApplication.DTOs.ProizvodDTO>
+
+@{
+    ViewData["Title"] = "Košarica";
+    var stavke = Model ?? new List<WebApplication.DTOs.ProizvodDTO>();
+    var ukupno = stavke.Sum(p => p.Cijena);
+}
+
+<div class="page-header">
+    <div>
+        <h1>Vaša košarica</h1>
+        <p>Pregled proizvoda prije potvrde narudžbe.</p>
+    </div>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Nastavi kupovinu</a>
+</div>
+
+@if (stavke.Any())
+{
+    <div class="surface-panel table-panel">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Proizvod</th>
+                        <th class="text-end">Cijena</th>
+                        <th class="text-end">Akcija</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in stavke)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@item.Naziv</strong><br />
+                                <small class="text-muted">@(item.KategorijaNaziv ?? "Bez kategorije")</small>
+                            </td>
+                            <td class="text-end">@item.Cijena.ToString("N2") €</td>
+                            <td class="text-end">
+                                <form asp-controller="Kosarica" asp-action="Ukloni" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="proizvodId" value="@item.ProizvodId" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Ukloni</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td class="fw-bold">Ukupno za platiti</td>
+                        <td class="text-end fw-bold text-primary">@ukupno.ToString("N2") €</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 justify-content-between p-3 border-top">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Nastavi kupovinu</a>
+
+            <form asp-controller="Kosarica" asp-action="PotvrdiNarudzbu" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-success">Potvrdi narudžbu</button>
+            </form>
+        </div>
+    </div>
+}
+else
+{
+    <div class="empty-state">
+        <h2>Košarica je prazna</h2>
+        <p>Dodajte proizvode iz ponude prije potvrde narudžbe.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Kreni u kupovinu</a>
+    </div>
+}

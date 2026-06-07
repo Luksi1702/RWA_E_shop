@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Trgovina - Prijava</title>
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+    <main class="auth-page">
+        <section class="panel auth-card">
+            <div class="panel-body">
+                <a class="brand" href="index.html">
+                    <span class="brand-mark">ET</span>
+                    <span>E-Trgovina</span>
+                </a>
+
+                <h1>Prijava</h1>
+                <p class="muted">Prijavite se za pristup API administraciji.</p>
+
+                <form id="loginForm" class="auth-actions">
+                    <div>
+                        <label for="usernameInput">Email</label>
+                        <input type="email" id="usernameInput" autocomplete="email" required>
+                    </div>
+
+                    <div>
+                        <label for="passwordInput">Lozinka</label>
+                        <input type="password" id="passwordInput" autocomplete="current-password" required>
+                    </div>
+
+                    <button class="button" type="submit">Prijava</button>
+                    <a class="button secondary" href="register.html">Registracija</a>
+                </form>
+
+                <div id="poruka" class="message" role="status"></div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const message = document.getElementById('poruka');
+
+        function setMessage(text, type) {
+            message.textContent = text;
+            message.className = `message ${type || ''}`.trim();
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            const loginData = {
+                Username: document.getElementById('usernameInput').value.trim(),
+                Password: document.getElementById('passwordInput').value
+            };
+
+            setMessage('Pokušaj prijave...');
+
+            try {
+                const response = await fetch('/api/Korisnici/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(loginData)
+                });
+
+                if (!response.ok) {
+                    throw new Error(response.status === 401 ? 'Pogrešan email ili lozinka.' : 'Neuspješna prijava.');
+                }
+
+                const data = await response.json();
+                const token = data.token || data.Token || data;
+                localStorage.setItem('JWT_TOKEN', token);
+                setMessage('Uspješna prijava. Preusmjeravanje...', 'success');
+
+                window.setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 700);
+            } catch (error) {
+                localStorage.removeItem('JWT_TOKEN');
+                setMessage(error.message, 'error');
+            }
+        });
+    </script>
+</body>
+</html>

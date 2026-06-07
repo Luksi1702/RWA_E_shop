@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "Hvala na kupnji";
+}
+
+<div class="surface-panel success-panel">
+    <div class="success-mark" aria-hidden="true">OK</div>
+    <h1>Narudžba je zaprimljena</h1>
+    <p class="lead text-muted">
+        Hvala vam na povjerenju. Narudžba broj <strong>#@ViewBag.NarudzbaId</strong> je u obradi.
+    </p>
+    <p>Potvrdu ćete dobiti na e-mail adresu čim paket bude spreman za slanje.</p>
+
+    <div class="mt-4">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-lg">Natrag u trgovinu</a>
+    </div>
+</div>

@@ -1,0 +1,88 @@
+@model ETrgovina.DAL.Models.Korisnik
+
+@{
+    ViewData["Title"] = "Moj profil";
+}
+
+<div class="profile-card surface-panel">
+    <div class="profile-card-header">
+        <h1>Osobni podaci</h1>
+    </div>
+
+    <div class="p-4">
+        <div id="statusPoruka" class="alert d-none" role="status"></div>
+
+        <form id="profilForm" asp-action="AzurirajProfil" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="inputIme" class="form-label">Ime</label>
+                    <input type="text" id="inputIme" name="ime" class="form-control" value="@Model.Ime" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="inputPrezime" class="form-label">Prezime</label>
+                    <input type="text" id="inputPrezime" name="prezime" class="form-control" value="@Model.Prezime" required>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label for="inputEmail" class="form-label">Email adresa</label>
+                <input type="email" id="inputEmail" name="email" class="form-control" value="@Model.Email" required>
+            </div>
+
+            <button type="submit" id="btnSpremi" class="btn btn-success">
+                <span id="loader" class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span>
+                Spremi promjene
+            </button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('profilForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            const podaci = new URLSearchParams();
+            podaci.append('ime', document.getElementById('inputIme').value);
+            podaci.append('prezime', document.getElementById('inputPrezime').value);
+            podaci.append('email', document.getElementById('inputEmail').value);
+
+            const form = this;
+            const btn = document.getElementById('btnSpremi');
+            const loader = document.getElementById('loader');
+            const porukaDiv = document.getElementById('statusPoruka');
+            const token = form.querySelector('input[name="__RequestVerificationToken"]')?.value;
+
+            btn.disabled = true;
+            loader.classList.remove('d-none');
+
+            fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'RequestVerificationToken': token || ''
+                },
+                body: podaci
+            })
+            .then(response => response.json())
+            .then(data => {
+                porukaDiv.classList.remove('d-none', 'alert-success', 'alert-danger');
+                porukaDiv.classList.add(data.success ? 'alert-success' : 'alert-danger');
+                porukaDiv.innerText = data.message;
+            })
+            .catch(error => {
+                console.error('Greška pri spremanju profila:', error);
+                porukaDiv.classList.remove('d-none', 'alert-success');
+                porukaDiv.classList.add('alert-danger');
+                porukaDiv.innerText = 'Podatke trenutno nije moguće spremiti.';
+            })
+            .finally(() => {
+                btn.disabled = false;
+                loader.classList.add('d-none');
+            });
+        });
+    </script>
+}

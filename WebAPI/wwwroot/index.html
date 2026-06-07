@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Trgovina - Admin proizvodi</title>
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="container">
+            <a class="brand" href="index.html">
+                <span class="brand-mark">ET</span>
+                <span>E-Trgovina Admin</span>
+            </a>
+            <div class="nav-actions">
+                <a class="button secondary" href="admin_logs.html">Pregled logova</a>
+                <button class="button secondary" type="button" id="logoutButton">Odjava</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="page">
+        <div class="container">
+            <div class="page-header">
+                <div>
+                    <h1>Upravljanje proizvodima</h1>
+                    <p>Pregled, pretraga i uređivanje proizvoda preko WebAPI-ja.</p>
+                </div>
+            </div>
+
+            <section class="panel">
+                <div class="panel-body">
+                    <div class="toolbar">
+                        <form id="searchForm" class="search">
+                            <label for="inputPretraga" class="hidden">Pretraga</label>
+                            <input type="text" id="inputPretraga" placeholder="Pretraži po nazivu">
+                            <button class="button" type="submit">Traži</button>
+                            <button class="button secondary" type="button" id="resetSearchButton">Poništi</button>
+                        </form>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Naziv</th>
+                                    <th>Opis</th>
+                                    <th>Cijena</th>
+                                    <th>Kategorija</th>
+                                    <th>Akcije</th>
+                                </tr>
+                            </thead>
+                            <tbody id="productsTableBody">
+                                <tr>
+                                    <td colspan="6">Učitavanje proizvoda...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="pagination">
+                    <button id="btnPrethodna" class="button secondary" type="button">Prethodna</button>
+                    <span id="infoStranica" class="muted">Stranica 1 od 1</span>
+                    <button id="btnSljedeca" class="button secondary" type="button">Sljedeća</button>
+                </div>
+            </section>
+
+            <section class="panel spaced-panel">
+                <div class="panel-body">
+                    <h2 id="forma-naslov">Dodaj proizvod</h2>
+                    <p class="muted">Kategorija se unosi prema postojećem ID-u iz baze.</p>
+
+                    <form id="productForm" class="form-grid">
+                        <input type="hidden" id="proizvod-id">
+
+                        <div>
+                            <label for="naziv">Naziv proizvoda</label>
+                            <input type="text" id="naziv" required>
+                        </div>
+
+                        <div>
+                            <label for="cijena">Cijena (EUR)</label>
+                            <input type="number" id="cijena" step="0.01" min="0" required>
+                        </div>
+
+                        <div class="full">
+                            <label for="opis">Opis</label>
+                            <textarea id="opis"></textarea>
+                        </div>
+
+                        <div>
+                            <label for="slikaPath">Putanja slike</label>
+                            <input type="text" id="slikaPath">
+                        </div>
+
+                        <div>
+                            <label for="kategorijaId">ID kategorije</label>
+                            <input type="number" id="kategorijaId" min="1" required>
+                        </div>
+
+                        <div class="full actions">
+                            <button id="btn-spremi" class="button success" type="submit">Dodaj proizvod</button>
+                            <button id="btn-odustani" class="button secondary hidden" type="button">Odustani</button>
+                        </div>
+                    </form>
+
+                    <div id="statusPoruka" class="message" role="status"></div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const token = localStorage.getItem('JWT_TOKEN');
+        const pageSize = 10;
+        let currentPage = 1;
+        let totalPages = 1;
+
+        const productsTableBody = document.getElementById('productsTableBody');
+        const statusMessage = document.getElementById('statusPoruka');
+
+        if (!token) {
+            window.location.href = 'login.html';
+        }
+
+        function setStatus(text, type) {
+            statusMessage.textContent = text || '';
+            statusMessage.className = `message ${type || ''}`.trim();
+        }
+
+        function authHeaders(extraHeaders) {
+            return {
+                Authorization: `Bearer ${token}`,
+                ...(extraHeaders || {})
+            };
+        }
+
+        async function apiFetch(url, options) {
+            const response = await fetch(url, options);
+
+            if (response.status === 401 || response.status === 403) {
+                localStorage.removeItem('JWT_TOKEN');
+                window.location.href = 'login.html';
+                throw new Error('Sesija je istekla.');
+            }
+
+            if (!response.ok) {
+                const text = await response.text();
+                throw new Error(text || 'API zahtjev nije uspio.');
+            }
+
+            return response;
+        }
+
+        function addCell(row, text) {
+            const cell = document.createElement('td');
+            cell.textContent = text;
+            row.appendChild(cell);
+            return cell;
+        }
+
+        function renderProducts(items) {
+            productsTableBody.innerHTML = '';
+
+            if (!items || items.length === 0) {
+                const row = document.createElement('tr');
+                addCell(row, 'Nema pronađenih proizvoda.').colSpan = 6;
+                productsTableBody.appendChild(row);
+                return;
+            }
+
+            items.forEach((product) => {
+                const row = document.createElement('tr');
+
+                addCell(row, product.id ?? product.proizvodId ?? '-');
+                addCell(row, product.naziv || '-');
+                addCell(row, product.opis || '-');
+                addCell(row, `${Number(product.cijena || 0).toFixed(2)} EUR`);
+                addCell(row, `${product.kategorijaNaziv || 'Nema'} (ID: ${product.kategorijaId || '-'})`);
+
+                const actions = document.createElement('td');
+                const actionWrap = document.createElement('div');
+                actionWrap.className = 'actions';
+
+                const editButton = document.createElement('button');
+                editButton.type = 'button';
+                editButton.className = 'button warning';
+                editButton.textContent = 'Uredi';
+                editButton.addEventListener('click', () => prepareEdit(product));
+
+                const deleteButton = document.createElement('button');
+                deleteButton.type = 'button';
+                deleteButton.className = 'button danger';
+                deleteButton.textContent = 'Obriši';
+                deleteButton.addEventListener('click', () => deleteProduct(product.id ?? product.proizvodId));
+
+                actionWrap.append(editButton, deleteButton);
+                actions.appendChild(actionWrap);
+                row.appendChild(actions);
+                productsTableBody.appendChild(row);
+            });
+        }
+
+        function updatePaging(data) {
+            totalPages = data.totalPages || 1;
+            currentPage = data.currentPage || 1;
+
+            document.getElementById('infoStranica').textContent = `Stranica ${currentPage} od ${totalPages}`;
+            document.getElementById('btnPrethodna').disabled = currentPage <= 1;
+            document.getElementById('btnSljedeca').disabled = currentPage >= totalPages;
+        }
+
+        async function loadProducts() {
+            const params = new URLSearchParams({
+                page: currentPage,
+                pageSize: pageSize,
+                naziv: document.getElementById('inputPretraga').value.trim()
+            });
+
+            productsTableBody.innerHTML = '<tr><td colspan="6">Učitavanje proizvoda...</td></tr>';
+
+            try {
+                const response = await apiFetch(`/api/Proizvodi/Paged?${params}`, {
+                    headers: authHeaders()
+                });
+                const data = await response.json();
+                updatePaging(data);
+                renderProducts(data.items);
+            } catch (error) {
+                productsTableBody.innerHTML = '';
+                const row = document.createElement('tr');
+                addCell(row, error.message).colSpan = 6;
+                productsTableBody.appendChild(row);
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('forma-naslov').textContent = 'Dodaj proizvod';
+            document.getElementById('productForm').reset();
+            document.getElementById('proizvod-id').value = '';
+            document.getElementById('btn-spremi').textContent = 'Dodaj proizvod';
+            document.getElementById('btn-odustani').classList.add('hidden');
+            setStatus('');
+        }
+
+        function prepareEdit(product) {
+            document.getElementById('forma-naslov').textContent = `Uredi proizvod: ${product.naziv || ''}`;
+            document.getElementById('proizvod-id').value = product.id ?? product.proizvodId ?? '';
+            document.getElementById('naziv').value = product.naziv || '';
+            document.getElementById('opis').value = product.opis || '';
+            document.getElementById('cijena').value = product.cijena || '';
+            document.getElementById('slikaPath').value = product.slikaPath || '';
+            document.getElementById('kategorijaId').value = product.kategorijaId || '';
+            document.getElementById('btn-spremi').textContent = 'Spremi promjene';
+            document.getElementById('btn-odustani').classList.remove('hidden');
+            document.getElementById('productForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        async function saveProduct(event) {
+            event.preventDefault();
+
+            const idValue = Number(document.getElementById('proizvod-id').value);
+            const categoryId = Number(document.getElementById('kategorijaId').value);
+
+            if (!categoryId) {
+                setStatus('ID kategorije mora biti broj.', 'error');
+                return;
+            }
+
+            const productData = {
+                Id: idValue || 0,
+                Naziv: document.getElementById('naziv').value.trim(),
+                Opis: document.getElementById('opis').value.trim(),
+                Cijena: Number(document.getElementById('cijena').value) || 0,
+                SlikaPath: document.getElementById('slikaPath').value.trim(),
+                KategorijaId: categoryId
+            };
+
+            const isEdit = idValue > 0;
+            const url = isEdit ? `/api/Proizvodi/${idValue}` : '/api/Proizvodi';
+
+            try {
+                await apiFetch(url, {
+                    method: isEdit ? 'PUT' : 'POST',
+                    headers: authHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify(productData)
+                });
+
+                setStatus('Proizvod je spremljen.', 'success');
+                resetForm();
+                await loadProducts();
+            } catch (error) {
+                setStatus(error.message, 'error');
+            }
+        }
+
+        async function deleteProduct(id) {
+            if (!id || !confirm(`Sigurno obrisati proizvod ID: ${id}?`)) {
+                return;
+            }
+
+            try {
+                await apiFetch(`/api/Proizvodi/${id}`, {
+                    method: 'DELETE',
+                    headers: authHeaders()
+                });
+                setStatus('Proizvod je obrisan.', 'success');
+                await loadProducts();
+            } catch (error) {
+                setStatus(error.message, 'error');
+            }
+        }
+
+        document.getElementById('searchForm').addEventListener('submit', function (event) {
+            event.preventDefault();
+            currentPage = 1;
+            loadProducts();
+        });
+
+        document.getElementById('resetSearchButton').addEventListener('click', function () {
+            document.getElementById('inputPretraga').value = '';
+            currentPage = 1;
+            loadProducts();
+        });
+
+        document.getElementById('btnPrethodna').addEventListener('click', function () {
+            if (currentPage > 1) {
+                currentPage -= 1;
+                loadProducts();
+            }
+        });
+
+        document.getElementById('btnSljedeca').addEventListener('click', function () {
+            if (currentPage < totalPages) {
+                currentPage += 1;
+                loadProducts();
+            }
+        });
+
+        document.getElementById('productForm').addEventListener('submit', saveProduct);
+        document.getElementById('btn-odustani').addEventListener('click', resetForm);
+        document.getElementById('logoutButton').addEventListener('click', function () {
+            localStorage.removeItem('JWT_TOKEN');
+            window.location.href = 'login.html';
+        });
+
+        loadProducts();
+    </script>
+</body>
+</html>

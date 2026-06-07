@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Trgovina - Logovi</title>
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="container">
+            <a class="brand" href="index.html">
+                <span class="brand-mark">ET</span>
+                <span>E-Trgovina Admin</span>
+            </a>
+            <div class="nav-actions">
+                <a class="button secondary" href="index.html">Proizvodi</a>
+                <button class="button secondary" type="button" id="logoutButton">Odjava</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="page">
+        <div class="container">
+            <div class="page-header">
+                <div>
+                    <h1>Sistemski zapisi</h1>
+                    <p>Pregled audit zapisa iz WebAPI-ja.</p>
+                </div>
+                <div class="nav-actions">
+                    <select id="countSelect" aria-label="Broj zapisa po stranici">
+                        <option value="10">10 po str.</option>
+                        <option value="20" selected>20 po str.</option>
+                        <option value="50">50 po str.</option>
+                        <option value="100">100 po str.</option>
+                    </select>
+                    <button class="button" type="button" id="refreshButton">Osvježi</button>
+                </div>
+            </div>
+
+            <section class="panel">
+                <div class="panel-body">
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Datum</th>
+                                    <th>Tip</th>
+                                    <th>Poruka</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logsTableBody">
+                                <tr>
+                                    <td colspan="4">Učitavanje logova...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="pagination">
+                    <button id="btnPrethodna" class="button secondary" type="button">Prethodna</button>
+                    <span id="infoStranica" class="muted">Stranica 1 od 1</span>
+                    <button id="btnSljedeca" class="button secondary" type="button">Sljedeća</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const token = localStorage.getItem('JWT_TOKEN');
+        let currentPage = 1;
+        let totalPages = 1;
+
+        const logsTableBody = document.getElementById('logsTableBody');
+
+        if (!token) {
+            window.location.href = 'login.html';
+        }
+
+        function authHeaders() {
+            return { Authorization: `Bearer ${token}` };
+        }
+
+        async function apiFetch(url) {
+            const response = await fetch(url, { headers: authHeaders() });
+
+            if (response.status === 401 || response.status === 403) {
+                localStorage.removeItem('JWT_TOKEN');
+                window.location.href = 'login.html';
+                throw new Error('Sesija je istekla.');
+            }
+
+            if (!response.ok) {
+                throw new Error('Logove trenutno nije moguće dohvatiti.');
+            }
+
+            return response.json();
+        }
+
+        function addCell(row, text) {
+            const cell = document.createElement('td');
+            cell.textContent = text;
+            row.appendChild(cell);
+            return cell;
+        }
+
+        function badgeClass(type) {
+            const normalized = (type || 'INFO').toUpperCase();
+
+            if (normalized === 'ERROR') {
+                return 'status-badge error';
+            }
+            if (normalized === 'UPDATE') {
+                return 'status-badge update';
+            }
+            if (normalized === 'DELETE') {
+                return 'status-badge delete';
+            }
+
+            return 'status-badge';
+        }
+
+        function renderLogs(logs) {
+            logsTableBody.innerHTML = '';
+
+            if (!logs || logs.length === 0) {
+                const row = document.createElement('tr');
+                addCell(row, 'Nema zapisa za prikaz.').colSpan = 4;
+                logsTableBody.appendChild(row);
+                return;
+            }
+
+            logs.forEach((log) => {
+                const row = document.createElement('tr');
+                const id = log.id || log.logId || 0;
+                const date = log.datum ? new Date(log.datum).toLocaleString('hr-HR') : '-';
+                const type = (log.tip || 'INFO').toUpperCase();
+
+                addCell(row, id);
+                addCell(row, date);
+
+                const typeCell = document.createElement('td');
+                const badge = document.createElement('span');
+                badge.className = badgeClass(type);
+                badge.textContent = type;
+                typeCell.appendChild(badge);
+                row.appendChild(typeCell);
+
+                addCell(row, log.poruka || '');
+                logsTableBody.appendChild(row);
+            });
+        }
+
+        function updatePaging(data) {
+            totalPages = data.totalPages || 1;
+            currentPage = data.currentPage || 1;
+
+            document.getElementById('infoStranica').textContent = `Stranica ${currentPage} od ${totalPages}`;
+            document.getElementById('btnPrethodna').disabled = currentPage <= 1;
+            document.getElementById('btnSljedeca').disabled = currentPage >= totalPages;
+        }
+
+        async function loadLogs() {
+            const params = new URLSearchParams({
+                page: currentPage,
+                pageSize: document.getElementById('countSelect').value,
+                orderBy: 'datum'
+            });
+
+            logsTableBody.innerHTML = '<tr><td colspan="4">Učitavanje logova...</td></tr>';
+
+            try {
+                const data = await apiFetch(`/api/Logovi?${params}`);
+                updatePaging(data);
+                renderLogs(data.items);
+            } catch (error) {
+                logsTableBody.innerHTML = '';
+                const row = document.createElement('tr');
+                addCell(row, error.message).colSpan = 4;
+                logsTableBody.appendChild(row);
+            }
+        }
+
+        document.getElementById('refreshButton').addEventListener('click', loadLogs);
+        document.getElementById('countSelect').addEventListener('change', function () {
+            currentPage = 1;
+            loadLogs();
+        });
+        document.getElementById('btnPrethodna').addEventListener('click', function () {
+            if (currentPage > 1) {
+                currentPage -= 1;
+                loadLogs();
+            }
+        });
+        document.getElementById('btnSljedeca').addEventListener('click', function () {
+            if (currentPage < totalPages) {
+                currentPage += 1;
+                loadLogs();
+            }
+        });
+        document.getElementById('logoutButton').addEventListener('click', function () {
+            localStorage.removeItem('JWT_TOKEN');
+            window.location.href = 'login.html';
+        });
+
+        loadLogs();
+    </script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+@model IEnumerable<WebApplication.DTOs.ProizvodDTO>
+
+@{
+    var products = Model?.ToList() ?? new List<WebApplication.DTOs.ProizvodDTO>();
+    var currentPage = ViewBag.CurrentPage is int cp ? cp : 1;
+    var totalPages = ViewBag.TotalPages is int tp ? tp : 1;
+    var searchString = ViewBag.SearchString as string ?? "";
+}
+
+@if (!products.Any())
+{
+    <div class="empty-state">
+        <h2>Nema pronađenih proizvoda</h2>
+        <p>Promijenite pojam pretrage ili se vratite na cijelu ponudu.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary">Prikaži sve proizvode</a>
+    </div>
+}
+else
+{
+    <div class="product-grid">
+        @foreach (var item in products)
+        {
+            <article class="product-card">
+                <div class="product-card-body">
+                    <div class="product-card-heading">
+                        <h2>@item.Naziv</h2>
+                        <span class="product-category">@(item.KategorijaNaziv ?? "Bez kategorije")</span>
+                    </div>
+
+                    <p class="product-description">
+                        @(string.IsNullOrWhiteSpace(item.Opis) ? "Opis proizvoda nije unesen." : item.Opis)
+                    </p>
+
+                    <div class="availability">
+                        <span>Dostupno u</span>
+                        <div>
+                            @if (item.DrzaveNazivi.Any())
+                            {
+                                @foreach (var dNaziv in item.DrzaveNazivi)
+                                {
+                                    <span class="availability-pill">@dNaziv</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="muted-pill">Nije definirano</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="product-card-footer">
+                    <strong>@item.Cijena.ToString("N2") €</strong>
+                    <form asp-controller="Kosarica" asp-action="Dodaj" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="proizvodId" value="@item.ProizvodId" />
+                        <button type="submit" class="btn btn-success btn-sm">Dodaj u košaricu</button>
+                    </form>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@if (totalPages > 1)
+{
+    <nav class="shop-pagination" aria-label="Stranice proizvoda">
+        <ul class="pagination mb-0">
+            <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                <a class="page-link product-page-link"
+                   asp-controller="Home"
+                   asp-action="Index"
+                   asp-route-pg="@(currentPage - 1)"
+                   asp-route-searchString="@searchString"
+                   data-page="@(currentPage - 1)">Prethodna</a>
+            </li>
+
+            @for (var i = 1; i <= totalPages; i++)
+            {
+                <li class="page-item @(i == currentPage ? "active" : "")">
+                    <a class="page-link product-page-link"
+                       asp-controller="Home"
+                       asp-action="Index"
+                       asp-route-pg="@i"
+                       asp-route-searchString="@searchString"
+                       data-page="@i">@i</a>
+                </li>
+            }
+
+            <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                <a class="page-link product-page-link"
+                   asp-controller="Home"
+                   asp-action="Index"
+                   asp-route-pg="@(currentPage + 1)"
+                   asp-route-searchString="@searchString"
+                   data-page="@(currentPage + 1)">Sljedeća</a>
+            </li>
+        </ul>
+    </nav>
+}

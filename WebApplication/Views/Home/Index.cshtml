@@ -1,0 +1,40 @@
+@model IEnumerable<WebApplication.DTOs.ProizvodDTO>
+
+@{
+    ViewData["Title"] = "Početna";
+    var searchString = ViewBag.SearchString as string ?? "";
+}
+
+<section class="shop-hero">
+    <div>
+        <span class="section-kicker">Online ponuda</span>
+        <h1>Naša ponuda</h1>
+        <p>Pregled proizvoda, dostupnosti po državama i cijena na jednom mjestu.</p>
+    </div>
+    <a asp-controller="Kosarica" asp-action="Index" class="btn btn-light hero-action">
+        Košarica
+    </a>
+</section>
+
+<section class="shop-toolbar" aria-label="Pretraga proizvoda">
+    <form id="productSearchForm" asp-action="Index" method="get" class="shop-search" data-products-url="@Url.Action("Index", "Home")">
+        <label for="searchString" class="visually-hidden">Pretraži proizvode</label>
+        <input type="text"
+               name="searchString"
+               id="searchString"
+               class="form-control"
+               placeholder="Pretraži po nazivu ili opisu"
+               value="@searchString" />
+        <button type="submit" class="btn btn-primary">
+            Traži
+        </button>
+    </form>
+
+    <a asp-controller="Kosarica" asp-action="Index" class="btn btn-outline-secondary toolbar-action">
+        Pregled košarice
+    </a>
+</section>
+
+<div id="productContainer" class="product-container" aria-live="polite">
+    @await Html.PartialAsync("_ProizvodiPartial", Model)
+</div>

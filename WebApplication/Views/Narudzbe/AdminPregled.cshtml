@@ -1,0 +1,66 @@
+@model IEnumerable<ETrgovina.DAL.Models.Narudzba>
+
+@{
+    ViewData["Title"] = "Pregled narudžbi";
+    var narudzbe = Model?.ToList() ?? new List<ETrgovina.DAL.Models.Narudzba>();
+}
+
+<div class="page-header">
+    <div>
+        <h1>Pregled narudžbi</h1>
+        <p>Sve zaprimljene narudžbe sortirane od najnovije prema najstarijoj.</p>
+    </div>
+</div>
+
+@if (!narudzbe.Any())
+{
+    <div class="empty-state">
+        <h2>Nema narudžbi</h2>
+        <p>Zaprimljene narudžbe prikazat će se ovdje.</p>
+    </div>
+}
+else
+{
+    <div class="surface-panel table-panel">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Kupac</th>
+                        <th>Datum</th>
+                        <th>Proizvodi</th>
+                        <th class="text-end">Ukupna cijena</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var narudzba in narudzbe)
+                    {
+                        <tr>
+                            <td class="fw-semibold">#@narudzba.NarudzbaId</td>
+                            <td>
+                                <strong>@narudzba.Korisnik?.Ime @narudzba.Korisnik?.Prezime</strong><br />
+                                <small class="text-muted">@narudzba.Korisnik?.Email</small>
+                            </td>
+                            <td>@narudzba.DatumKreiranja?.ToString("dd.MM.yyyy. HH:mm")</td>
+                            <td>
+                                <ul class="list-unstyled mb-0">
+                                    @foreach (var stavka in narudzba.NarudzbaProizvods)
+                                    {
+                                        <li>
+                                            @stavka.Proizvod?.Naziv
+                                            <span class="badge text-bg-secondary">x @(stavka.Kolicina ?? 0)</span>
+                                        </li>
+                                    }
+                                </ul>
+                            </td>
+                            <td class="text-end fw-bold text-primary">
+                                @narudzba.UkupnaCijena?.ToString("N2") €
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
